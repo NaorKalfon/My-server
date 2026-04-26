@@ -1,0 +1,164 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Contact — My Server</title>
+  <link rel="stylesheet" href="styles.css">
+  <script>
+    const saved = localStorage.getItem('theme');
+    if (saved === 'dark') document.documentElement.classList.add('dark-init');
+  </script>
+  <style>
+    .dark-init body { background: #0f172a; }
+  </style>
+</head>
+<body>
+
+  <nav>
+    <a class="nav-logo" href="index.html">My Server</a>
+    <ul class="nav-links">
+      <li><a href="index.html">Home</a></li>
+      <li><a href="bookmarks.html">Bookmarks</a></li>
+      <li><a href="contact.html" class="active">Contact</a></li>
+      <li><button id="theme-toggle">Dark</button></li>
+    </ul>
+  </nav>
+
+  <main>
+    <div class="contact-header">
+      <h1>Contact</h1>
+      <p>Send a message and I'll get back to you.</p>
+    </div>
+
+    <div class="contact-card">
+      <form id="contact-form" novalidate>
+        <div class="field-group">
+          <label for="contact-name">Name</label>
+          <input type="text" id="contact-name" name="name" placeholder="Your name" maxlength="120" autocomplete="name" aria-describedby="err-name">
+          <span class="field-error" id="err-name" aria-live="polite"></span>
+        </div>
+        <div class="field-group">
+          <label for="contact-email">Email</label>
+          <input type="email" id="contact-email" name="email" placeholder="you@example.com" maxlength="200" autocomplete="email" aria-describedby="err-email">
+          <span class="field-error" id="err-email" aria-live="polite"></span>
+        </div>
+        <div class="field-group">
+          <label for="contact-message">Message</label>
+          <textarea id="contact-message" name="message" placeholder="Write your message here…" rows="5" maxlength="2000" aria-describedby="err-message"></textarea>
+          <span class="field-error" id="err-message" aria-live="polite"></span>
+        </div>
+        <div class="form-error" id="contact-error" aria-live="polite"></div>
+        <button type="submit" class="submit-btn">Send message</button>
+      </form>
+
+      <div class="success-banner" id="success-banner" hidden>
+        <span class="success-icon">&#10003;</span>
+        Message sent! Thanks for reaching out.
+      </div>
+    </div>
+  </main>
+
+  <footer>
+    <p>&copy; 2026 Naor Kalfon &mdash; <a href="https://github.com/naorkalfon" target="_blank" rel="noopener">GitHub</a></p>
+  </footer>
+
+  <script>
+    // --- Theme ---
+    const toggle = document.getElementById('theme-toggle');
+    if (localStorage.getItem('theme') === 'dark') {
+      document.body.classList.add('dark');
+      toggle.textContent = 'Light';
+    }
+    toggle.addEventListener('click', () => {
+      document.body.classList.toggle('dark');
+      const isDark = document.body.classList.contains('dark');
+      toggle.textContent = isDark ? 'Light' : 'Dark';
+      localStorage.setItem('theme', isDark ? 'dark' : 'light');
+    });
+
+    // --- Validation helpers ---
+    const EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
+
+    function setError(inputEl, errorEl, msg) {
+      errorEl.textContent = msg;
+      inputEl.classList.toggle('invalid', !!msg);
+    }
+
+    function clearErrorOnInput(inputEl, errorEl) {
+      inputEl.addEventListener('input', () => setError(inputEl, errorEl, ''));
+    }
+
+    const nameEl  = document.getElementById('contact-name');
+    const emailEl = document.getElementById('contact-email');
+    const msgEl   = document.getElementById('contact-message');
+    const errName  = document.getElementById('err-name');
+    const errEmail = document.getElementById('err-email');
+    const errMsg   = document.getElementById('err-message');
+
+    clearErrorOnInput(nameEl,  errName);
+    clearErrorOnInput(emailEl, errEmail);
+    clearErrorOnInput(msgEl,   errMsg);
+
+    // --- Form submission ---
+    document.getElementById('contact-form').addEventListener('submit', async e => {
+      e.preventDefault();
+      const serverErrorEl = document.getElementById('contact-error');
+      const submitBtn = e.target.querySelector('button[type="submit"]');
+
+      const name    = nameEl.value.trim();
+      const email   = emailEl.value.trim();
+      const message = msgEl.value.trim();
+
+      serverErrorEl.textContent = '';
+
+      // Validate all fields, show all errors at once
+      let valid = true;
+
+      if (!name) {
+        setError(nameEl, errName, 'Name is required.');
+        valid = false;
+      }
+
+      if (!email) {
+        setError(emailEl, errEmail, 'Email is required.');
+        valid = false;
+      } else if (!EMAIL_RE.test(email)) {
+        setError(emailEl, errEmail, 'Please enter a valid email address.');
+        valid = false;
+      }
+
+      if (!message) {
+        setError(msgEl, errMsg, 'Message is required.');
+        valid = false;
+      }
+
+      if (!valid) {
+        e.target.querySelector('.invalid').focus();
+        return;
+      }
+
+      submitBtn.disabled = true;
+      submitBtn.textContent = 'Sending…';
+
+      try {
+        const res = await fetch('/api/contact', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ name, email, message })
+        });
+
+        if (!res.ok) throw new Error('Server error');
+
+        e.target.hidden = true;
+        document.getElementById('success-banner').hidden = false;
+      } catch {
+        serverErrorEl.textContent = 'Something went wrong. Please try again.';
+        submitBtn.disabled = false;
+        submitBtn.textContent = 'Send message';
+      }
+    });
+  </script>
+
+</body>
+</html>
